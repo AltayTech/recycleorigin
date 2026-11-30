@@ -329,7 +329,7 @@ class WastesBloc extends Bloc<WastesEvent, WastesState> {
         final url = Urls.rootUrl + Urls.collectsEndPoint;
         AppLogger.debug('Waste request URL: $url');
         final response = await _send(
-          (dio) => dio.post<dynamic>(url, data: event.request),
+          (dio) => dio.post<dynamic>(url, data: event.request.toJson()),
         );
         final code = response.statusCode ?? 0;
         if (code < 200 || code >= 300) {

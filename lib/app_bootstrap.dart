@@ -18,6 +18,9 @@ import 'package:recycleorigin/recycle_origin_app.dart';
 
 /// Boots the customer app with guarded initialization and global error hooks.
 Future<void> bootstrapApp(String envFile) async {
+  // Once the app is running, uncaught async errors (e.g. a rethrow from a
+  // Bloc handler) must be reported, not replace the whole UI.
+  var appStarted = false;
   await runZonedGuarded<Future<void>>(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
@@ -67,10 +70,13 @@ Future<void> bootstrapApp(String envFile) async {
       }
 
       runApp(RecycleOriginApp());
+      appStarted = true;
     },
     (error, stack) {
-      _recordFatal(error, stack);
-      runApp(BootstrapErrorApp(error: error));
+      _recordFatal(error, stack, appStarted: appStarted);
+      if (!appStarted) {
+        runApp(BootstrapErrorApp(error: error));
+      }
     },
   );
 }
@@ -144,13 +150,25 @@ void _configureErrorHandlers({bool recordToCrashlytics = false}) {
   };
 }
 
-Future<void> _recordFatal(Object error, StackTrace stack) async {
-  AppLogger.error('Uncaught bootstrap error', error: error, stackTrace: stack);
+Future<void> _recordFatal(
+  Object error,
+  StackTrace stack, {
+  bool appStarted = false,
+}) async {
+  AppLogger.error(
+    appStarted ? 'Uncaught zone error' : 'Uncaught bootstrap error',
+    error: error,
+    stackTrace: stack,
+  );
   if (kIsWeb || !FirebaseBootstrap.isInitialized) {
     return;
   }
   try {
-    await FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    await FirebaseCrashlytics.instance.recordError(
+      error,
+      stack,
+      fatal: !appStarted,
+    );
   } catch (_) {}
 }
 

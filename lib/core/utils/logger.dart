@@ -59,7 +59,7 @@ class AppLogger {
     String method,
     String url, {
     Map<String, dynamic>? headers,
-    Map<String, dynamic>? body,
+    Object? body,
   }) {
     if (kDebugMode) {
       final safeHeaders = _sanitizeHeaders(headers);
@@ -75,7 +75,7 @@ class AppLogger {
         );
       }
 
-      if (safeBody != null && safeBody.isNotEmpty) {
+      if (safeBody != null && !(safeBody is Map && safeBody.isEmpty)) {
         developer.log('Body: $safeBody', name: '$_tag.Network', level: 800);
       }
     }
@@ -117,10 +117,15 @@ class AppLogger {
   }
 
   /// Sanitize body to remove sensitive information
-  static Map<String, dynamic>? _sanitizeBody(Map<String, dynamic>? body) {
+  /// Accepts any request payload; only maps are inspected for secrets, other
+  /// payload types (FormData, lists, entities) are logged by type only.
+  static Object? _sanitizeBody(Object? body) {
     if (body == null) return null;
+    if (body is! Map) return '<${body.runtimeType}>';
 
-    final sanitized = Map<String, dynamic>.from(body);
+    final sanitized = <String, dynamic>{
+      for (final entry in body.entries) '${entry.key}': entry.value,
+    };
     const sensitiveKeys = ['password', 'token', 'credit_card', 'cvv', 'ssn'];
 
     sanitized.forEach((key, value) {
