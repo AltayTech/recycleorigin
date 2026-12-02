@@ -3,7 +3,7 @@ description: Application of RecycleOrigin
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 2.9.0+25
+version: 2.10.0+26
 
 environment:
   sdk: ^3.14.0
