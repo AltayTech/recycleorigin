@@ -122,7 +122,11 @@ class _WasteRequestSendScreenState extends State<WasteRequestSendScreen> {
     ).format(_selectedDay);
 
     _requestWaste = RequestWaste(
-      collect_date: CollectTime(time: _selectedHours, day: formattedDate),
+      collect_date: CollectTime(
+        time: _selectedHours,
+        day: formattedDate,
+        scheduled_on: intl.DateFormat('yyyy-MM-dd').format(_selectedDay),
+      ),
       address_data: RequestAddress(
         name: _selectedAddress.name,
         address: _selectedAddress.address,
